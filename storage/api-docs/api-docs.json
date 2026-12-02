@@ -1,0 +1,1275 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "HuellaAndina API",
+        "description": "API de la clínica veterinaria HuellaAndina (Lima). Autenticación con Bearer token de Laravel Sanctum. Las respuestas usan el envelope success, message y data.",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "http://localhost:8000",
+            "description": "Servidor configurado en L5_SWAGGER_CONST_HOST"
+        }
+    ],
+    "paths": {
+        "/api/registro": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Registra un tutor",
+                "description": "Crea la cuenta con rol tutor y envía la verificación de correo. Con MAIL_MAILER=log el mensaje queda en storage/logs/laravel.log.",
+                "operationId": "registro",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Andrés Salazar"
+                                    },
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "andres@correo.pe"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "secreto123"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "secreto123"
+                                    },
+                                    "telefono": {
+                                        "type": "string",
+                                        "example": "987654321"
+                                    },
+                                    "dni": {
+                                        "type": "string",
+                                        "example": "45678912"
+                                    }
+                                },
+                                "required": [
+                                    "name",
+                                    "email",
+                                    "password",
+                                    "password_confirmation",
+                                    "telefono",
+                                    "dni"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Tutor registrado. El token ya sirve para reenviar la verificación; mascotas y citas exigen correo verificado."
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                }
+            }
+        },
+        "/api/ingreso": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Inicia sesión y devuelve un token Bearer",
+                "operationId": "ingreso",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "tutor@huellaandina.pe"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password",
+                                        "example": "password"
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "password"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Sesión iniciada"
+                    },
+                    "401": {
+                        "description": "Credenciales incorrectas"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                }
+            }
+        },
+        "/api/salida": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Cierra la sesión actual (revoca el token)",
+                "operationId": "salida",
+                "responses": {
+                    "200": {
+                        "description": "Token revocado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/email/verificar/{id}/{hash}": {
+            "get": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Verifica el correo con el enlace firmado",
+                "description": "El enlace llega en el correo (o en el log). No requiere token Bearer; la firma de la URL es la autorización.",
+                "operationId": "verificarCorreo",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "hash",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "expires",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "signature",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Correo verificado"
+                    },
+                    "403": {
+                        "description": "Enlace inválido o hash incorrecto"
+                    }
+                }
+            }
+        },
+        "/api/email/reenviar": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Reenvía el correo de verificación",
+                "operationId": "reenviarVerificacion",
+                "responses": {
+                    "200": {
+                        "description": "Correo reenviado o ya estaba verificado"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/olvide-contrasena": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Solicita el token de restablecimiento",
+                "description": "La respuesta no revela si el correo existe. El token viaja en el cuerpo del correo y, con el mailer log, se lee en storage/logs/laravel.log.",
+                "operationId": "olvideContrasena",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email",
+                                        "example": "tutor@huellaandina.pe"
+                                    }
+                                },
+                                "required": [
+                                    "email"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Solicitud aceptada"
+                    },
+                    "429": {
+                        "description": "Demasiados intentos"
+                    }
+                }
+            }
+        },
+        "/api/restablecer-contrasena": {
+            "post": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Restablece la contraseña con el token del correo",
+                "operationId": "restablecerContrasena",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "email": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "token": {
+                                        "type": "string"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password"
+                                    }
+                                },
+                                "required": [
+                                    "email",
+                                    "token",
+                                    "password",
+                                    "password_confirmation"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Contraseña actualizada"
+                    },
+                    "422": {
+                        "description": "Token inválido o datos incorrectos"
+                    }
+                }
+            }
+        },
+        "/api/citas": {
+            "get": {
+                "tags": [
+                    "Citas"
+                ],
+                "summary": "Lista citas",
+                "operationId": "listarCitas",
+                "parameters": [
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pendiente",
+                                "confirmada",
+                                "atendida",
+                                "cancelada"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "sede",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "miraflores",
+                                "san_borja"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "mascota_id",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Listado paginado"
+                    },
+                    "403": {
+                        "description": "Correo sin verificar"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Citas"
+                ],
+                "summary": "Agenda una cita",
+                "description": "Queda en estado pendiente. El tutor solo puede agendar mascotas propias. Sedes: miraflores y san_borja.",
+                "operationId": "crearCita",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "mascota_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "fecha_hora": {
+                                        "type": "string",
+                                        "format": "date-time",
+                                        "example": "2026-12-20T10:30:00"
+                                    },
+                                    "motivo": {
+                                        "type": "string",
+                                        "example": "Control anual y desparasitación"
+                                    },
+                                    "sede": {
+                                        "type": "string",
+                                        "enum": [
+                                            "miraflores",
+                                            "san_borja"
+                                        ]
+                                    },
+                                    "notas": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "required": [
+                                    "mascota_id",
+                                    "fecha_hora",
+                                    "motivo",
+                                    "sede"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Cita agendada"
+                    },
+                    "403": {
+                        "description": "La mascota es de otro tutor"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/citas/{cita}": {
+            "get": {
+                "tags": [
+                    "Citas"
+                ],
+                "summary": "Muestra una cita",
+                "operationId": "verCita",
+                "parameters": [
+                    {
+                        "name": "cita",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cita"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
+                    "404": {
+                        "description": "No existe"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Citas"
+                ],
+                "summary": "Actualiza una cita",
+                "description": "El tutor edita fecha, motivo, sede y notas solo si está pendiente, y puede cancelar si está pendiente o confirmada. El admin confirma (confirmada) o cierra (atendida).",
+                "operationId": "actualizarCita",
+                "parameters": [
+                    {
+                        "name": "cita",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "fecha_hora": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                    },
+                                    "motivo": {
+                                        "type": "string"
+                                    },
+                                    "sede": {
+                                        "type": "string"
+                                    },
+                                    "notas": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "estado": {
+                                        "type": "string",
+                                        "enum": [
+                                            "pendiente",
+                                            "confirmada",
+                                            "atendida",
+                                            "cancelada"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Cita actualizada"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
+                    "422": {
+                        "description": "Transición de estado no permitida"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Citas"
+                ],
+                "summary": "Elimina una cita pendiente (borrado lógico)",
+                "operationId": "eliminarCita",
+                "parameters": [
+                    {
+                        "name": "cita",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Cita eliminada"
+                    },
+                    "403": {
+                        "description": "Solo se puede eliminar una cita pendiente propia, o cualquiera siendo admin"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/integraciones/asistente": {
+            "get": {
+                "tags": [
+                    "Integraciones"
+                ],
+                "summary": "Lista consultas de triaje guardadas localmente",
+                "operationId": "listarConsultasIa",
+                "responses": {
+                    "200": {
+                        "description": "Listado local, sin respuesta del modelo"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Integraciones"
+                ],
+                "summary": "Pide orientación de triaje. Groq no está conectado: responde 501",
+                "operationId": "consultarAsistente",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "mascota_id": {
+                                        "type": "integer",
+                                        "nullable": true
+                                    },
+                                    "sintomas": {
+                                        "type": "string",
+                                        "example": "Luna no come desde ayer y vomitó dos veces."
+                                    }
+                                },
+                                "required": [
+                                    "sintomas"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "501": {
+                        "description": "Pendiente de integrar Groq"
+                    },
+                    "403": {
+                        "description": "La mascota es de otro tutor"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/integraciones/correos": {
+            "get": {
+                "tags": [
+                    "Integraciones"
+                ],
+                "summary": "Lista recordatorios preparados (aún no enviados por SMTP)",
+                "operationId": "listarCorreosSalida",
+                "responses": {
+                    "200": {
+                        "description": "Listado local"
+                    },
+                    "403": {
+                        "description": "Solo administración"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Integraciones"
+                ],
+                "summary": "Prepara un recordatorio. SMTP no está conectado: responde 501",
+                "operationId": "enviarCorreo",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "destinatario": {
+                                        "type": "string",
+                                        "format": "email"
+                                    },
+                                    "asunto": {
+                                        "type": "string",
+                                        "example": "Recordatorio de cita — Luna"
+                                    },
+                                    "cuerpo": {
+                                        "type": "string",
+                                        "example": "Te esperamos el martes en Miraflores."
+                                    }
+                                },
+                                "required": [
+                                    "destinatario",
+                                    "asunto",
+                                    "cuerpo"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "501": {
+                        "description": "Pendiente de integrar SMTP"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/integraciones/documentos": {
+            "get": {
+                "tags": [
+                    "Integraciones"
+                ],
+                "summary": "Lista consultas de DNI preparadas",
+                "operationId": "listarVerificacionesDocumento",
+                "responses": {
+                    "200": {
+                        "description": "Listado local"
+                    },
+                    "403": {
+                        "description": "Solo administración"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Integraciones"
+                ],
+                "summary": "Contrasta un DNI. ApiPeru no está conectado: responde 501",
+                "operationId": "verificarDocumento",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tipo_documento": {
+                                        "type": "string",
+                                        "example": "dni"
+                                    },
+                                    "numero": {
+                                        "type": "string",
+                                        "example": "70123456"
+                                    }
+                                },
+                                "required": [
+                                    "tipo_documento",
+                                    "numero"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "501": {
+                        "description": "Pendiente de integrar el proveedor"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/integraciones/pagos": {
+            "get": {
+                "tags": [
+                    "Integraciones"
+                ],
+                "summary": "Lista intentos de cobro locales",
+                "operationId": "listarPagos",
+                "responses": {
+                    "200": {
+                        "description": "El tutor ve los suyos; el admin ve todos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Integraciones"
+                ],
+                "summary": "Registra un cobro. Culqi no está conectado: responde 501",
+                "operationId": "crearPago",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "cita_id": {
+                                        "type": "integer"
+                                    },
+                                    "monto": {
+                                        "type": "number",
+                                        "example": 70
+                                    },
+                                    "descripcion": {
+                                        "type": "string",
+                                        "example": "Consulta general"
+                                    },
+                                    "token_culqi": {
+                                        "type": "string",
+                                        "description": "Token de Culqi (tkn_...). No se envía a ningún lado todavía.",
+                                        "nullable": true
+                                    }
+                                },
+                                "required": [
+                                    "cita_id",
+                                    "monto",
+                                    "descripcion"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "501": {
+                        "description": "Pendiente de integrar Culqi"
+                    },
+                    "403": {
+                        "description": "La cita es de otro tutor"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/mascotas": {
+            "get": {
+                "tags": [
+                    "Mascotas"
+                ],
+                "summary": "Lista mascotas",
+                "description": "El tutor ve solo las suyas. El admin ve la ficha de ambas sedes.",
+                "operationId": "listarMascotas",
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Busca por nombre",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "especie",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "perro",
+                                "gato",
+                                "ave",
+                                "conejo",
+                                "otro"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "default": 15
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Listado paginado en data.items y data.meta"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    },
+                    "403": {
+                        "description": "Correo sin verificar"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Mascotas"
+                ],
+                "summary": "Registra una mascota",
+                "description": "El tutor queda como dueño. El admin debe enviar tutor_id.",
+                "operationId": "crearMascota",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "tutor_id": {
+                                        "type": "integer",
+                                        "description": "Obligatorio si el token es admin",
+                                        "nullable": true
+                                    },
+                                    "nombre": {
+                                        "type": "string",
+                                        "example": "Luna"
+                                    },
+                                    "especie": {
+                                        "type": "string",
+                                        "enum": [
+                                            "perro",
+                                            "gato",
+                                            "ave",
+                                            "conejo",
+                                            "otro"
+                                        ]
+                                    },
+                                    "raza": {
+                                        "type": "string",
+                                        "nullable": true,
+                                        "example": "Labrador"
+                                    },
+                                    "sexo": {
+                                        "type": "string",
+                                        "enum": [
+                                            "macho",
+                                            "hembra",
+                                            "desconocido"
+                                        ]
+                                    },
+                                    "fecha_nacimiento": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
+                                    },
+                                    "peso_kg": {
+                                        "type": "number",
+                                        "nullable": true,
+                                        "example": 18.5
+                                    },
+                                    "esterilizado": {
+                                        "type": "boolean",
+                                        "example": false
+                                    },
+                                    "notas": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                },
+                                "required": [
+                                    "nombre",
+                                    "especie",
+                                    "sexo"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Mascota creada"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/mascotas/{mascota}": {
+            "get": {
+                "tags": [
+                    "Mascotas"
+                ],
+                "summary": "Muestra una mascota",
+                "operationId": "verMascota",
+                "parameters": [
+                    {
+                        "name": "mascota",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Mascota"
+                    },
+                    "403": {
+                        "description": "La mascota es de otro tutor"
+                    },
+                    "404": {
+                        "description": "No existe"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Mascotas"
+                ],
+                "summary": "Actualiza una mascota",
+                "operationId": "actualizarMascota",
+                "parameters": [
+                    {
+                        "name": "mascota",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "nombre": {
+                                        "type": "string"
+                                    },
+                                    "especie": {
+                                        "type": "string"
+                                    },
+                                    "raza": {
+                                        "type": "string",
+                                        "nullable": true
+                                    },
+                                    "sexo": {
+                                        "type": "string"
+                                    },
+                                    "fecha_nacimiento": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "nullable": true
+                                    },
+                                    "peso_kg": {
+                                        "type": "number",
+                                        "nullable": true
+                                    },
+                                    "esterilizado": {
+                                        "type": "boolean"
+                                    },
+                                    "notas": {
+                                        "type": "string",
+                                        "nullable": true
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Mascota actualizada"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "delete": {
+                "tags": [
+                    "Mascotas"
+                ],
+                "summary": "Elimina una mascota (borrado lógico)",
+                "operationId": "eliminarMascota",
+                "parameters": [
+                    {
+                        "name": "mascota",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Mascota eliminada"
+                    },
+                    "403": {
+                        "description": "Sin permiso"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/perfil": {
+            "get": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Devuelve el perfil del token actual",
+                "operationId": "verPerfil",
+                "responses": {
+                    "200": {
+                        "description": "Perfil"
+                    },
+                    "401": {
+                        "description": "No autenticado"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Actualiza nombre, teléfono o DNI",
+                "operationId": "actualizarPerfil",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Andrés Salazar"
+                                    },
+                                    "telefono": {
+                                        "type": "string",
+                                        "example": "987654321"
+                                    },
+                                    "dni": {
+                                        "type": "string",
+                                        "example": "45678912"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Perfil actualizado"
+                    },
+                    "422": {
+                        "description": "Datos inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        },
+        "/api/perfil/contrasena": {
+            "put": {
+                "tags": [
+                    "Autenticación"
+                ],
+                "summary": "Cambia la contraseña del usuario autenticado",
+                "operationId": "cambiarContrasena",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "current_password": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "format": "password"
+                                    },
+                                    "password_confirmation": {
+                                        "type": "string",
+                                        "format": "password"
+                                    }
+                                },
+                                "required": [
+                                    "current_password",
+                                    "password",
+                                    "password_confirmation"
+                                ]
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "200": {
+                        "description": "Contraseña actualizada"
+                    },
+                    "422": {
+                        "description": "La contraseña actual no coincide o los datos son inválidos"
+                    }
+                },
+                "security": [
+                    {
+                        "bearerAuth": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "description": "Pega solo el token devuelto por /api/registro o /api/ingreso, sin la palabra Bearer.",
+                "scheme": "bearer",
+                "bearerFormat": "Sanctum"
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Autenticación",
+            "description": "Tutores y personal de la clínica"
+        },
+        {
+            "name": "Mascotas",
+            "description": "CRUD plantilla, listo para copiar"
+        },
+        {
+            "name": "Citas",
+            "description": "Agenda de Miraflores y San Borja"
+        },
+        {
+            "name": "Integraciones",
+            "description": "Módulos pendientes: SMTP, Culqi, Groq y consulta de DNI"
+        }
+    ]
+}
